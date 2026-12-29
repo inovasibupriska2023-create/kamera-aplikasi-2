@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <title>Pelayanan Publik Terpadu — Antrian Online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-initial-page="pengunjung">
+
+  <!-- Banner Konfigurasi API (muncul hanya jika belum terhubung ke GAS maupun config.js) -->
+  <div id="preview-banner" class="preview-banner hidden" role="status">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+    <span>Belum terhubung ke Backend API. Tempelkan URL Web App Google Apps Script ke file <code>config.js</code> (<code>API_URL</code>).</span>
+  </div>
+
+  <!-- Navbar Utama (disembunyikan saat mode TV aktif) -->
+  <header id="main-navbar" class="navbar no-print">
+    <div class="navbar-inner">
+      <div class="brand" id="brand-home" role="button" tabindex="0">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+            <path d="M8 9h8"></path>
+            <path d="M8 13h5"></path>
+            <circle cx="16.5" cy="14" r="1.5" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title" id="nav-instansi">Pelayanan Publik Terpadu</div>
+          <div class="brand-subtitle" id="nav-subjudul">Sistem Antrian Online</div>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Menu utama">
+        <button type="button" class="nav-btn active" data-nav="pengunjung">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
+          <span>Ambil Antrian</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="tv">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 18v3"></path></svg>
+          <span>Layar TV</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="petugas">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path></svg>
+          <span>Petugas</span>
+        </button>
+      </nav>
+
+      <!-- Overflow Menu di sebelah kanan -->
+      <div class="overflow-wrap">
+        <button type="button" id="btn-overflow" class="icon-btn" aria-label="Menu lainnya" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.4" fill="currentColor"></circle><circle cx="12" cy="12" r="1.4" fill="currentColor"></circle><circle cx="12" cy="19" r="1.4" fill="currentColor"></circle></svg>
+        </button>
+        <div id="overflow-menu" class="overflow-menu hidden" role="menu">
+          <button type="button" class="overflow-item" id="ov-cek-nomor" role="menuitem">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <span>Cek Nomor Saya</span>
+          </button>
+          <button type="button" class="overflow-item" id="ov-refresh" role="menuitem">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path><path d="M3 21v-5h5"></path></svg>
+            <span>Refresh Data</span>
+          </button>
+          <button type="button" class="overflow-item" id="ov-tv-fullscreen" role="menuitem">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
+            <span>Buka Layar TV Fullscreen</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="main-container no-print">
+
+    <!-- ================================================================
+         VIEW 1: PENGUNJUNG — AMBIL ANTRIAN
+         ================================================================ -->
+    <section id="view-pengunjung" class="view-section">
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <div id="pub-status-badge" class="status-pill status-neutral">Memuat status...</div>
+            <h1 class="hero-title" id="pub-heading">Ambil Nomor Antrian</h1>
+            <p class="hero-desc" id="pub-desc">Pilih layanan di bawah ini untuk mendapatkan nomor antrian digital Anda tanpa perlu mengantre di meja.</p>
+          </div>
+          <div class="hero-actions">
+            <button type="button" id="btn-open-cek" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              <span>Cek Nomor Saya</span>
+            </button>
+            <button type="button" id="btn-refresh-pub" class="btn btn-ghost" title="Muat ulang data terbaru">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path><path d="M3 21v-5h5"></path></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+        <div class="hero-meta">
+          <div class="meta-item">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+            <span id="pub-jam-operasional">Jam operasional: --:-- – --:--</span>
+          </div>
+          <div class="meta-item">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg>
+            <span id="pub-tanggal">Tanggal: --</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ringkasan Metrik Pengunjung (Grid 3 Kolom) -->
+      <div class="metric-grid metric-grid-3">
+        <div class="metric-card">
+          <div class="metric-label">Menunggu Hari Ini</div>
+          <div class="metric-value tabular" id="pub-metric-menunggu">-</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Telah Dilayani</div>
+          <div class="metric-value tabular text-emerald" id="pub-metric-selesai">-</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Layanan Aktif</div>
+          <div class="metric-value tabular text-blue" id="pub-metric-layanan">-</div>
+        </div>
+      </div>
+
+      <!-- Bar Info Tiket Terakhir di Perangkat Ini -->
+      <div id="last-ticket-banner" class="last-ticket-bar hidden">
+        <div class="last-ticket-info">
+          <div class="last-ticket-label">Tiket Terakhir Anda</div>
+          <div class="last-ticket-num tabular" id="last-ticket-num">-</div>
+          <div class="last-ticket-sub" id="last-ticket-sub">-</div>
+        </div>
+        <div class="last-ticket-actions">
+          <button type="button" id="btn-show-last-ticket" class="btn btn-secondary btn-sm">Lihat Tiket</button>
+          <button type="button" id="btn-check-last-ticket" class="btn btn-primary btn-sm">Cek Status</button>
+        </div>
+      </div>
+
+      <!-- Daftar Kartu Layanan -->
+      <div class="section-header">
+        <h2 class="section-title">Pilih Kategori Layanan</h2>
+        <span class="section-hint">Klik salah satu kartu untuk mengambil nomor</span>
+      </div>
+      <div id="layanan-grid" class="service-grid">
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 2: PANEL PETUGAS & ADMIN
+         ================================================================ -->
+    <section id="view-petugas" class="view-section hidden">
+
+      <!-- Layar Aktivasi Akun Awal (muncul jika MasterPetugas masih kosong) -->
+      <div id="auth-setup-card" class="auth-card hidden">
+        <div class="auth-icon bg-blue-soft text-blue">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </div>
+        <h2 class="auth-title">Aktivasi Akun Awal</h2>
+        <p class="auth-desc">Buat akun <strong>Admin</strong> pertama (wajib) serta 1 akun <strong>Petugas</strong> (opsional). PIN disimpan aman sebagai hash SHA-256 + salt di tab <code>MasterPetugas</code>.</p>
+        <form id="form-setup-pins" class="auth-form">
+          <div class="auth-divider">Akun Admin (Wajib)</div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="setup-admin-user">Username Admin</label>
+              <input type="text" id="setup-admin-user" class="input" minlength="3" maxlength="30" placeholder="admin" required autocomplete="username">
+            </div>
+            <div class="form-group">
+              <label for="setup-admin-pin">PIN Admin (4–8 digit)</label>
+              <input type="password" id="setup-admin-pin" class="input" inputmode="numeric" minlength="4" maxlength="8" placeholder="123456" required autocomplete="new-password">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="setup-admin-nama">Nama Lengkap Admin</label>
+            <input type="text" id="setup-admin-nama" class="input" maxlength="60" placeholder="Contoh: Administrator Utama" required>
+          </div>
+          <div class="auth-divider">Akun Petugas Awal (Opsional)</div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="setup-petugas-user">Username Petugas</label>
+              <input type="text" id="setup-petugas-user" class="input" minlength="3" maxlength="30" placeholder="petugas1" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="setup-petugas-pin">PIN Petugas (4–8 digit)</label>
+              <input type="password" id="setup-petugas-pin" class="input" inputmode="numeric" minlength="4" maxlength="8" placeholder="112233" autocomplete="new-password">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="setup-petugas-nama">Nama Lengkap Petugas</label>
+            <input type="text" id="setup-petugas-nama" class="input" maxlength="60" placeholder="Contoh: Budi Santoso">
+          </div>
+          <button type="submit" id="btn-setup-pins" class="btn btn-primary btn-block">Aktifkan Akun &amp; Masuk</button>
+        </form>
+      </div>
+
+      <!-- Layar Login User & PIN -->
+      <div id="auth-login-card" class="auth-card hidden">
+        <div class="auth-icon bg-navy-soft text-navy">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path></svg>
+        </div>
+        <h2 class="auth-title">Login Petugas &amp; Admin</h2>
+        <p class="auth-desc">Masukkan <strong>Username</strong> dan <strong>PIN</strong> akun Anda untuk mengelola pemanggilan antrian.</p>
+        <form id="form-login-pin" class="auth-form">
+          <div class="form-group">
+            <label for="login-username-input">Username</label>
+            <input type="text" id="login-username-input" class="input" minlength="3" maxlength="30" placeholder="Contoh: petugas1" required autocomplete="username" autocapitalize="none">
+          </div>
+          <div class="form-group">
+            <label for="login-pin-input">PIN Akses (4–8 digit)</label>
+            <input type="password" id="login-pin-input" class="input input-pin" inputmode="numeric" minlength="4" maxlength="8" placeholder="••••••" required autocomplete="current-password">
+          </div>
+          <button type="submit" id="btn-login-pin" class="btn btn-primary btn-block">Masuk</button>
+        </form>
+      </div>
+
+      <!-- Workspace Petugas & Admin (setelah berhasil login) -->
+      <div id="petugas-workspace" class="hidden">
+        <div class="ws-header">
+          <div class="ws-header-left">
+            <span id="ws-role-badge" class="status-pill status-open">PETUGAS</span>
+            <span class="ws-user-info" id="ws-user-info">-</span>
+            <div class="ws-loket-picker">
+              <label for="select-loket-tugas" class="sr-only">Loket Tugas</label>
+              <select id="select-loket-tugas" class="select select-compact"></select>
+            </div>
+          </div>
+          <div class="ws-header-right">
+            <button type="button" id="btn-refresh-ws" class="btn btn-ghost btn-sm">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path><path d="M3 21v-5h5"></path></svg>
+              <span>Refresh</span>
+            </button>
+            <button type="button" id="btn-logout" class="btn btn-secondary btn-sm">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-Tab Navigasi Panel -->
+        <div class="subtabs" role="tablist">
+          <button type="button" class="subtab active" data-subtab="loket" role="tab">Loket &amp; Antrian</button>
+          <button type="button" class="subtab admin-only hidden" data-subtab="laporan" role="tab">Laporan &amp; CSV</button>
+          <button type="button" class="subtab admin-only hidden" data-subtab="layanan" role="tab">Master Layanan</button>
+          <button type="button" class="subtab admin-only hidden" data-subtab="masterloket" role="tab">Master Loket</button>
+          <button type="button" class="subtab admin-only hidden" data-subtab="kelolapetugas" role="tab">Kelola Petugas</button>
+          <button type="button" class="subtab admin-only hidden" data-subtab="pengaturan" role="tab">Pengaturan &amp; PIN</button>
+        </div>
+
+        <!-- SUBTAB 1: LOKET & ANTRIAN -->
+        <div id="subtab-loket" class="subtab-panel">
+          <div class="metric-grid metric-grid-4">
+            <div class="metric-card">
+              <div class="metric-label">Menunggu</div>
+              <div class="metric-value tabular text-amber" id="ptg-m-menunggu">0</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Sedang Dipanggil</div>
+              <div class="metric-value tabular text-blue" id="ptg-m-dipanggil">0</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Selesai</div>
+              <div class="metric-value tabular text-emerald" id="ptg-m-selesai">0</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Dilewati</div>
+              <div class="metric-value tabular text-slate" id="ptg-m-dilewati">0</div>
+            </div>
+          </div>
+
+          <!-- Kartu Kendali Panggilan Aktif -->
+          <div class="caller-card">
+            <div class="caller-current">
+              <div class="caller-label" id="caller-loket-label">Nomor Aktif di Loket</div>
+              <div class="caller-number tabular" id="caller-active-num">---</div>
+              <div class="caller-meta" id="caller-active-meta">Belum ada nomor yang sedang dipanggil pada loket ini.</div>
+            </div>
+            <div class="caller-actions">
+              <button type="button" id="btn-call-next" class="btn btn-primary btn-lg">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+                <span>Panggil Berikutnya</span>
+              </button>
+              <div class="caller-sub-actions">
+                <button type="button" id="btn-call-recall" class="btn btn-secondary" disabled>Ulang (Recall)</button>
+                <button type="button" id="btn-call-done" class="btn btn-success" disabled>Selesai</button>
+                <button type="button" id="btn-call-skip" class="btn btn-warning" disabled>Lewati</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter & Tabel Daftar Antrian Hari Ini -->
+          <div class="panel-card">
+            <div class="toolbar">
+              <h3 class="panel-title">Daftar Antrian Hari Ini</h3>
+              <div class="toolbar-controls">
+                <input type="search" id="ptg-search" class="input input-sm" placeholder="Cari nomor / nama...">
+                <select id="ptg-filter-status" class="select select-sm">
+                  <option value="SEMUA">Semua Status</option>
+                  <option value="RELEVAN">Sesuai Loket Ini</option>
+                  <option value="Menunggu">Menunggu</option>
+                  <option value="Dipanggil">Dipanggil</option>
+                  <option value="Dilewati">Dilewati</option>
+                  <option value="Selesai">Selesai</option>
+                </select>
+                <select id="ptg-filter-layanan" class="select select-sm">
+                  <option value="SEMUA">Semua Layanan</option>
+                </select>
+                <button type="button" id="btn-ptg-apply-filter" class="btn btn-secondary btn-sm">Cari</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nomor</th>
+                    <th>Layanan</th>
+                    <th>Pengunjung</th>
+                    <th>Status</th>
+                    <th>Loket</th>
+                    <th>Jam Ambil</th>
+                    <th class="col-actions">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="ptg-table-body">
+                  <tr><td colspan="7" class="empty-cell">Memuat data...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="ptg-pagination"></div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 2: LAPORAN & CSV (ADMIN) -->
+        <div id="subtab-laporan" class="subtab-panel hidden">
+          <div class="panel-card">
+            <div class="toolbar">
+              <h3 class="panel-title">Filter Laporan &amp; Rekap Antrian</h3>
+              <button type="button" id="btn-export-csv" class="btn btn-success btn-sm">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+            <form id="form-laporan-filter" class="filter-grid">
+              <div class="form-group">
+                <label for="lap-tgl-dari">Dari Tanggal</label>
+                <input type="date" id="lap-tgl-dari" class="input input-sm">
+              </div>
+              <div class="form-group">
+                <label for="lap-tgl-sampai">Sampai Tanggal</label>
+                <input type="date" id="lap-tgl-sampai" class="input input-sm">
+              </div>
+              <div class="form-group">
+                <label for="lap-layanan">Layanan</label>
+                <select id="lap-layanan" class="select select-sm"><option value="SEMUA">Semua Layanan</option></select>
+              </div>
+              <div class="form-group">
+                <label for="lap-loket">Loket</label>
+                <select id="lap-loket" class="select select-sm"><option value="SEMUA">Semua Loket</option></select>
+              </div>
+              <div class="form-group">
+                <label for="lap-status">Status</label>
+                <select id="lap-status" class="select select-sm">
+                  <option value="SEMUA">Semua Status</option>
+                  <option value="Menunggu">Menunggu</option>
+                  <option value="Dipanggil">Dipanggil</option>
+                  <option value="Selesai">Selesai</option>
+                  <option value="Dilewati">Dilewati</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="lap-search">Kata Kunci</label>
+                <input type="search" id="lap-search" class="input input-sm" placeholder="ID / nomor / nama">
+              </div>
+              <div class="form-group form-group-btn">
+                <button type="submit" id="btn-lap-filter" class="btn btn-primary btn-sm btn-block">Tampilkan</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="metric-grid metric-grid-4">
+            <div class="metric-card"><div class="metric-label">Total Antrian</div><div class="metric-value tabular" id="lap-m-total">0</div></div>
+            <div class="metric-card"><div class="metric-label">Selesai</div><div class="metric-value tabular text-emerald" id="lap-m-selesai">0</div></div>
+            <div class="metric-card"><div class="metric-label">Menunggu / Dipanggil</div><div class="metric-value tabular text-blue" id="lap-m-aktif">0</div></div>
+            <div class="metric-card"><div class="metric-label">Dilewati</div><div class="metric-value tabular text-amber" id="lap-m-dilewati">0</div></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID / Tanggal</th>
+                    <th>Nomor</th>
+                    <th>Layanan</th>
+                    <th>Pengunjung</th>
+                    <th>Status</th>
+                    <th>Loket</th>
+                    <th>Waktu</th>
+                  </tr>
+                </thead>
+                <tbody id="lap-table-body">
+                  <tr><td colspan="7" class="empty-cell">Tekan Tampilkan untuk memuat laporan.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="lap-pagination"></div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 3: MASTER LAYANAN (ADMIN) -->
+        <div id="subtab-layanan" class="subtab-panel hidden">
+          <div class="panel-card">
+            <div class="toolbar">
+              <div>
+                <h3 class="panel-title">Master Kategori Layanan</h3>
+                <p class="panel-subtitle">Atur prefix nomor antrian, kuota harian (0 = tanpa batas), dan status aktif.</p>
+              </div>
+              <button type="button" id="btn-add-layanan" class="btn btn-primary btn-sm">+ Tambah Layanan</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Nama Layanan</th>
+                    <th>Deskripsi</th>
+                    <th>Kuota/Hari</th>
+                    <th>Urutan</th>
+                    <th>Status</th>
+                    <th class="col-actions">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="layanan-table-body">
+                  <tr><td colspan="7" class="empty-cell">Memuat master layanan...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 4: MASTER LOKET (ADMIN) -->
+        <div id="subtab-masterloket" class="subtab-panel hidden">
+          <div class="panel-card">
+            <div class="toolbar">
+              <div>
+                <h3 class="panel-title">Master Loket Pelayanan</h3>
+                <p class="panel-subtitle">Tentukan layanan apa saja yang dilayani oleh setiap loket (pisahkan dengan koma, contoh: A,B).</p>
+              </div>
+              <button type="button" id="btn-add-loket" class="btn btn-primary btn-sm">+ Tambah Loket</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Nama Loket</th>
+                    <th>Layanan Dilayani</th>
+                    <th>Keterangan</th>
+                    <th>Status</th>
+                    <th class="col-actions">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="loket-table-body">
+                  <tr><td colspan="6" class="empty-cell">Memuat master loket...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 4B: KELOLA PETUGAS (ADMIN) -->
+        <div id="subtab-kelolapetugas" class="subtab-panel hidden">
+          <div class="panel-card">
+            <div class="toolbar">
+              <div>
+                <h3 class="panel-title">Kelola Akun Petugas &amp; Admin</h3>
+                <p class="panel-subtitle">Tambah akun user baru, ubah nama/role, nonaktifkan akun, atau reset PIN per petugas.</p>
+              </div>
+              <button type="button" id="btn-add-petugas" class="btn btn-primary btn-sm">+ Tambah Akun</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Nama Lengkap</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Dibuat</th>
+                    <th class="col-actions">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="petugas-akun-table-body">
+                  <tr><td colspan="6" class="empty-cell">Memuat daftar akun...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 5: PENGATURAN & PIN (ADMIN) -->
+        <div id="subtab-pengaturan" class="subtab-panel hidden">
+          <div class="settings-layout">
+            <div class="panel-card">
+              <h3 class="panel-title">Pengaturan Instansi &amp; Operasional</h3>
+              <form id="form-settings" class="stack-form">
+                <div class="form-group">
+                  <label for="set-nama-instansi">Nama Instansi / Aplikasi</label>
+                  <input type="text" id="set-nama-instansi" class="input" maxlength="80" required>
+                </div>
+                <div class="form-group">
+                  <label for="set-subjudul">Subjudul</label>
+                  <input type="text" id="set-subjudul" class="input" maxlength="80">
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="set-jam-buka">Jam Buka</label>
+                    <input type="time" id="set-jam-buka" class="input" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="set-jam-tutup">Jam Tutup</label>
+                    <input type="time" id="set-jam-tutup" class="input" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="set-zona-waktu">Zona Waktu Sistem</label>
+                  <select id="set-zona-waktu" class="select">
+                    <option value="AUTO">Otomatis (Ikuti Google Spreadsheet)</option>
+                    <option value="Asia/Jakarta">WIB — Asia/Jakarta (UTC+7)</option>
+                    <option value="Asia/Makassar">WITA — Asia/Makassar (UTC+8)</option>
+                    <option value="Asia/Jayapura">WIT — Asia/Jayapura (UTC+9)</option>
+                  </select>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="set-status-manual">Status Operasional</label>
+                    <select id="set-status-manual" class="select">
+                      <option value="OTOMATIS">Otomatis (Ikuti Jam)</option>
+                      <option value="BUKA">Paksa Buka</option>
+                      <option value="TUTUP">Tutup Sementara</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="set-interval-tv">Refresh Layar TV (detik)</label>
+                    <input type="number" id="set-interval-tv" class="input" min="3" max="60" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="set-running-text">Teks Berjalan (Running Text TV)</label>
+                  <textarea id="set-running-text" class="input textarea" rows="3" maxlength="300"></textarea>
+                </div>
+                <button type="submit" id="btn-save-settings" class="btn btn-primary">Simpan Pengaturan</button>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <h3 class="panel-title">Ganti PIN Akun Saya</h3>
+              <p class="panel-subtitle">Perbarui PIN pribadi akun yang sedang login. Untuk mereset PIN petugas lain, gunakan menu <strong>Kelola Petugas</strong>.</p>
+              <form id="form-change-pin" class="stack-form">
+                <div class="form-group">
+                  <label for="pin-old-value">PIN Lama (4–8 digit angka)</label>
+                  <input type="password" id="pin-old-value" class="input" inputmode="numeric" minlength="4" maxlength="8" placeholder="Masukkan PIN saat ini" required autocomplete="current-password">
+                </div>
+                <div class="form-group">
+                  <label for="pin-new-value">PIN Baru (4–8 digit angka)</label>
+                  <input type="password" id="pin-new-value" class="input" inputmode="numeric" minlength="4" maxlength="8" placeholder="Masukkan PIN baru" required autocomplete="new-password">
+                </div>
+                <button type="submit" id="btn-change-pin" class="btn btn-secondary">Perbarui PIN Saya</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================================================================
+       VIEW 3: LAYAR MONITOR TV RUANG TUNGGU (FULLSCREEN LAYOUT)
+       ================================================================ -->
+  <section id="view-tv" class="tv-stage hidden no-print">
+    <div class="tv-topbar">
+      <div class="tv-brand">
+        <div class="tv-title" id="tv-instansi">Pelayanan Publik Terpadu</div>
+        <div class="tv-subtitle" id="tv-subjudul">Layar Informasi Antrian</div>
+      </div>
+      <div class="tv-controls">
+        <div class="tv-clock-box">
+          <div class="tv-clock tabular" id="tv-clock">--:--:--</div>
+          <div class="tv-date" id="tv-date">--</div>
+        </div>
+        <button type="button" id="btn-tv-audio" class="tv-btn tv-btn-audio">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <span id="tv-audio-label">Aktifkan Suara</span>
+        </button>
+        <button type="button" id="btn-tv-fullscreen" class="tv-btn" title="Mode Layar Penuh">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
+        </button>
+        <button type="button" id="btn-tv-back" class="tv-btn" title="Kembali ke Menu Utama">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tv-body">
+      <div class="tv-main-grid">
+        <div class="tv-hero-call" id="tv-hero-card">
+          <div class="tv-hero-tag" id="tv-hero-tag">PANGGILAN ANTRIAN</div>
+          <div class="tv-hero-number tabular" id="tv-hero-number">---</div>
+          <div class="tv-hero-dest" id="tv-hero-dest">Menunggu panggilan</div>
+          <div class="tv-hero-sub" id="tv-hero-sub"></div>
+        </div>
+        <div class="tv-side-panel">
+          <div class="tv-side-head">
+            <span>Antrian Berikutnya</span>
+            <span class="tv-side-count tabular" id="tv-waiting-count">0 menunggu</span>
+          </div>
+          <div id="tv-next-list" class="tv-next-list">
+            <div class="tv-empty">Belum ada antrian menunggu.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tv-loket-grid" class="tv-loket-grid"></div>
+    </div>
+
+    <div class="tv-marquee-bar">
+      <div class="tv-marquee-badge">INFO</div>
+      <div class="tv-marquee-track">
+        <div class="tv-marquee-text" id="tv-running-text">Selamat datang! Harap menunggu panggilan nomor antrian Anda dengan tertib.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       MODAL-MODAL KUSTOM (TANPA alert/confirm BAWAAN)
+       ================================================================ -->
+
+  <!-- Modal Ambil Nomor -->
+  <div id="modal-ambil" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-ambil-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-ambil-title" class="modal-title">Ambil Nomor Antrian</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-ambil" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="form-ambil-antrian">
+        <div class="modal-body">
+          <div class="selected-service-box">
+            <div class="service-code-badge" id="ambil-kode-badge">A</div>
+            <div>
+              <div class="selected-service-name" id="ambil-nama-layanan">-</div>
+              <div class="selected-service-meta" id="ambil-sisa-kuota">Sisa kuota: -</div>
+            </div>
+          </div>
+          <input type="hidden" id="ambil-kode-input">
+          <div class="stack-form">
+            <div class="form-group">
+              <label for="ambil-nama-input">Nama Pengunjung <span class="label-required">*</span></label>
+              <input type="text" id="ambil-nama-input" class="input" maxlength="60" placeholder="Masukkan nama lengkap pengunjung" required>
+            </div>
+            <div class="form-group">
+              <label for="ambil-kk-input">Nomor Kartu Keluarga <span class="label-required">*</span></label>
+              <input type="text" id="ambil-kk-input" class="input tabular" inputmode="numeric" maxlength="16" pattern="\d{16}" placeholder="16 digit angka sesuai KK" required autocomplete="off">
+              <div id="ambil-kk-count" class="digit-hint tabular">0/16 digit angka</div>
+            </div>
+            <div class="form-group">
+              <label for="ambil-nik-input">Nomor Induk Kependudukan (KTP-el) <span class="label-required">*</span></label>
+              <input type="text" id="ambil-nik-input" class="input tabular" inputmode="numeric" maxlength="16" pattern="\d{16}" placeholder="16 digit angka sesuai KTP-el" required autocomplete="off">
+              <div id="ambil-nik-count" class="digit-hint tabular">0/16 digit angka</div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="ambil-hp-input">Nomor HP / WA Aktif <span class="label-required">*</span></label>
+                <input type="tel" id="ambil-hp-input" class="input tabular" inputmode="tel" maxlength="16" placeholder="081234567890" required autocomplete="tel">
+                <div id="ambil-hp-hint" class="digit-hint">Wajib nomor aktif</div>
+              </div>
+              <div class="form-group">
+                <label for="ambil-email-input">Alamat Email Aktif <span class="label-required">*</span></label>
+                <input type="email" id="ambil-email-input" class="input" maxlength="100" placeholder="nama@email.com" required autocomplete="email">
+                <div id="ambil-email-hint" class="digit-hint">Wajib email aktif</div>
+              </div>
+            </div>
+
+            <!-- Panel Kamera Wajah (Otomatis aktif setelah 5 data lengkap & valid) -->
+            <div id="ambil-camera-section" class="camera-box locked">
+              <div class="camera-head">
+                <div>
+                  <div class="camera-title">Foto Wajah Pemohon <span class="label-required">*</span></div>
+                  <div class="camera-subtitle" id="camera-status-text">Lengkapi Nama, No. KK, NIK, No. HP/WA, dan Email untuk mengaktifkan kamera.</div>
+                </div>
+                <span id="camera-size-badge" class="status-pill status-neutral hidden">0 KB</span>
+              </div>
+
+              <!-- Placeholder saat terkunci -->
+              <div id="camera-locked-overlay" class="camera-locked-note">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <span>Kamera akan aktif otomatis setelah seluruh data wajib di atas terisi benar.</span>
+              </div>
+
+              <!-- Area Kamera Aktif (Live Video + Oval Guide) -->
+              <div id="camera-live-wrap" class="camera-live-wrap hidden">
+                <video id="camera-video" class="camera-video" autoplay playsinline muted></video>
+                <div class="face-oval-overlay" aria-hidden="true">
+                  <div class="face-oval-guide"></div>
+                  <div class="face-oval-caption">Posisikan wajah di dalam bingkai oval</div>
+                </div>
+              </div>
+
+              <!-- Pratinjau Hasil Foto -->
+              <div id="camera-preview-wrap" class="camera-preview-wrap hidden">
+                <img id="camera-preview-img" class="camera-preview-img" alt="Pratinjau foto wajah pemohon">
+                <div id="camera-face-note" class="camera-face-note hidden"></div>
+              </div>
+
+              <!-- Kontrol Kamera -->
+              <div id="camera-controls" class="camera-controls hidden">
+                <button type="button" id="btn-cam-capture" class="btn btn-primary btn-sm hidden">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                  <span>Ambil Foto Wajah</span>
+                </button>
+                <button type="button" id="btn-cam-start-live" class="btn btn-secondary btn-sm hidden">Aktifkan Live Kamera</button>
+                <button type="button" id="btn-cam-native" class="btn btn-secondary btn-sm">Kamera HP / Unggah Foto</button>
+                <button type="button" id="btn-cam-retake" class="btn btn-warning btn-sm hidden">Ulangi Foto</button>
+                <input type="file" id="camera-file-input" accept="image/*" capture="user" class="hidden">
+              </div>
+              <div id="camera-error-box" class="camera-error hidden"></div>
+            </div>
+
+            <div id="ambil-checklist" class="ambil-checklist">Tombol aktif otomatis setelah semua 6 syarat lengkap.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-ambil">Batal</button>
+          <button type="submit" id="btn-submit-ambil" class="btn btn-primary" disabled>Ambil Nomor Sekarang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Tiket Digital (Juga Digunakan Untuk Cetak) -->
+  <div id="modal-tiket" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-tiket-title">
+    <div class="modal-box modal-box-ticket">
+      <div class="modal-header no-print">
+        <h3 id="modal-tiket-title" class="modal-title">Tiket Antrian Anda</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-tiket" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="ticket-print-area" class="ticket-paper">
+          <div class="ticket-instansi" id="tk-instansi">-</div>
+          <div class="ticket-sub" id="tk-subjudul">-</div>
+          <div class="ticket-divider"></div>
+          <div class="ticket-caption">NOMOR ANTRIAN</div>
+          <div class="ticket-number tabular" id="tk-nomor">-</div>
+          <div class="ticket-service" id="tk-layanan">-</div>
+          <div class="ticket-divider"></div>
+          <div class="ticket-rows">
+            <div class="ticket-row"><span>ID Tiket</span><strong class="tabular" id="tk-id">-</strong></div>
+            <div class="ticket-row"><span>Nama</span><strong id="tk-nama">-</strong></div>
+            <div class="ticket-row"><span>No. KK</span><strong class="tabular" id="tk-kk">-</strong></div>
+            <div class="ticket-row"><span>NIK (KTP-el)</span><strong class="tabular" id="tk-nik">-</strong></div>
+            <div class="ticket-row"><span>No. HP/WA</span><strong class="tabular" id="tk-hp">-</strong></div>
+            <div class="ticket-row"><span>Email</span><strong id="tk-email">-</strong></div>
+            <div class="ticket-row"><span>Waktu Ambil</span><strong class="tabular" id="tk-waktu">-</strong></div>
+            <div class="ticket-row"><span>Antrian di Depan</span><strong class="tabular" id="tk-depan">-</strong></div>
+          </div>
+          <div class="ticket-note">Mohon simpan nomor ini dan pantau panggilan pada Layar Monitor TV ruang tunggu.</div>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-wrap no-print">
+        <button type="button" id="btn-print-ticket" class="btn btn-primary">Cetak Tiket (PDF)</button>
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-tiket">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cek Nomor Saya -->
+  <div id="modal-cek" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-cek-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-cek-title" class="modal-title">Cek Status Nomor Antrian</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-cek" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-cek-nomor" class="inline-search-form">
+          <input type="text" id="cek-nomor-input" class="input" placeholder="Contoh: A-001" maxlength="30" required>
+          <button type="submit" id="btn-submit-cek" class="btn btn-primary">Cek</button>
+        </form>
+        <div id="cek-result-box" class="cek-result hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-cek">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Form Master Layanan -->
+  <div id="modal-layanan" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-layanan-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-layanan-title" class="modal-title">Tambah Layanan</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-layanan" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="form-layanan">
+        <div class="modal-body stack-form">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="lay-kode">Kode Prefix (1–3 huruf/angka)</label>
+              <input type="text" id="lay-kode" class="input" maxlength="3" placeholder="Contoh: D" required>
+            </div>
+            <div class="form-group">
+              <label for="lay-urutan">Urutan Tampil</label>
+              <input type="number" id="lay-urutan" class="input" min="1" max="99" value="1" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="lay-nama">Nama Layanan</label>
+            <input type="text" id="lay-nama" class="input" maxlength="80" placeholder="Contoh: Layanan Khusus Prioritas" required>
+          </div>
+          <div class="form-group">
+            <label for="lay-deskripsi">Deskripsi Singkat</label>
+            <input type="text" id="lay-deskripsi" class="input" maxlength="160" placeholder="Keterangan yang tampil di kartu pengunjung">
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="lay-kuota">Kuota Harian (0 = tanpa batas)</label>
+              <input type="number" id="lay-kuota" class="input" min="0" max="9999" value="100" required>
+            </div>
+            <div class="form-group">
+              <label for="lay-aktif">Status</label>
+              <select id="lay-aktif" class="select">
+                <option value="YA">Aktif</option>
+                <option value="TIDAK">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-layanan">Batal</button>
+          <button type="submit" id="btn-save-layanan" class="btn btn-primary">Simpan Layanan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Form Master Loket -->
+  <div id="modal-loket" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-loket-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-loket-title" class="modal-title">Tambah Loket</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-loket" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="form-loket">
+        <div class="modal-body stack-form">
+          <input type="hidden" id="lkt-kode">
+          <div class="form-group">
+            <label for="lkt-nama">Nama Loket</label>
+            <input type="text" id="lkt-nama" class="input" maxlength="60" placeholder="Contoh: Loket 5" required>
+          </div>
+          <div class="form-group">
+            <label for="lkt-layanan">Kode Layanan Dilayani (pisahkan koma)</label>
+            <input type="text" id="lkt-layanan" class="input" maxlength="60" placeholder="Contoh: A,B,C" required>
+          </div>
+          <div class="form-group">
+            <label for="lkt-ket">Keterangan</label>
+            <input type="text" id="lkt-ket" class="input" maxlength="120" placeholder="Opsional">
+          </div>
+          <div class="form-group">
+            <label for="lkt-aktif">Status</label>
+            <select id="lkt-aktif" class="select">
+              <option value="YA">Aktif</option>
+              <option value="TIDAK">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-loket">Batal</button>
+          <button type="submit" id="btn-save-loket" class="btn btn-primary">Simpan Loket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Form Akun Petugas / Admin -->
+  <div id="modal-petugas-akun" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-petugas-akun-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-petugas-akun-title" class="modal-title">Tambah Akun Petugas</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-petugas-akun" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="form-petugas-akun">
+        <div class="modal-body stack-form">
+          <input type="hidden" id="akun-is-edit" value="0">
+          <div class="form-group">
+            <label for="akun-username">Username (3–30 karakter, tanpa spasi)</label>
+            <input type="text" id="akun-username" class="input" minlength="3" maxlength="30" placeholder="Contoh: budi.loket1" required autocomplete="off" autocapitalize="none">
+          </div>
+          <div class="form-group">
+            <label for="akun-nama">Nama Lengkap</label>
+            <input type="text" id="akun-nama" class="input" maxlength="60" placeholder="Contoh: Budi Santoso" required>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="akun-role">Role Akses</label>
+              <select id="akun-role" class="select">
+                <option value="PETUGAS">Petugas Loket</option>
+                <option value="ADMIN">Admin</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="akun-aktif">Status Akun</label>
+              <select id="akun-aktif" class="select">
+                <option value="YA">Aktif</option>
+                <option value="TIDAK">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="akun-pin" id="akun-pin-label">PIN (4–8 digit angka)</label>
+            <input type="password" id="akun-pin" class="input" inputmode="numeric" minlength="4" maxlength="8" placeholder="4–8 digit angka" autocomplete="new-password">
+            <div class="digit-hint" id="akun-pin-hint" style="text-align:left;">Wajib diisi untuk akun baru.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-petugas-akun">Batal</button>
+          <button type="submit" id="btn-save-petugas-akun" class="btn btn-primary">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pratinjau Foto Pemohon (Petugas & Admin) -->
+  <div id="modal-foto-preview" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-foto-title">
+    <div class="modal-box modal-box-ticket">
+      <div class="modal-header">
+        <h3 id="modal-foto-title" class="modal-title">Foto Wajah Pemohon</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-foto-preview" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <div id="foto-preview-meta" class="panel-subtitle" style="margin-bottom:10px;">Memuat foto...</div>
+        <img id="foto-preview-img" class="camera-preview-img hidden" alt="Foto wajah pemohon">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-foto-preview">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
